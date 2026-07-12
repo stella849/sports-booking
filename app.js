@@ -9,12 +9,19 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
 // ── DOM 요소 ────────────────────────────────────────────────────
 const emailInput = document.getElementById("email");
 const passwordInput = document.getElementById("password");
+const fullNameInput = document.getElementById("full-name");
+const phoneInput = document.getElementById("phone");
 
 const signupBtn = document.getElementById("signup-btn");
 const signinBtn = document.getElementById("signin-btn");
 
+const tabSignup = document.getElementById("tab-signup");
+const tabSignin = document.getElementById("tab-signin");
+const signupFields = document.getElementById("signup-fields");
+
 const authCard = document.getElementById("auth-card");
 const loggedInCard = document.getElementById("logged-in-card");
+const loggedInWelcome = document.getElementById("logged-in-welcome");
 const loggedInEmail = document.getElementById("logged-in-email");
 const loggedInLogoutBtn = document.getElementById("logged-in-logout-btn");
 
@@ -31,6 +38,28 @@ const myBookingsContainer = document.getElementById("my-bookings-container");
 // ── 로그인 유저 상태 ────────────────────────────────────────────
 let currentUser = null;
 
+// ── 회원가입 / 로그인 탭 전환 ─────────────────────────────────────
+function switchAuthMode(mode) {
+  const isSignup = mode === "signup";
+
+  signupFields.classList.toggle("hidden", !isSignup);
+  signupBtn.classList.toggle("hidden", !isSignup);
+  signinBtn.classList.toggle("hidden", isSignup);
+
+  tabSignup.classList.toggle("bg-canvas", isSignup);
+  tabSignup.classList.toggle("shadow-[0_4px_14px_rgb(0,0,0,0.06)]", isSignup);
+  tabSignup.classList.toggle("text-ink", isSignup);
+  tabSignup.classList.toggle("text-ink/40", !isSignup);
+
+  tabSignin.classList.toggle("bg-canvas", !isSignup);
+  tabSignin.classList.toggle("shadow-[0_4px_14px_rgb(0,0,0,0.06)]", !isSignup);
+  tabSignin.classList.toggle("text-ink", !isSignup);
+  tabSignin.classList.toggle("text-ink/40", isSignup);
+}
+
+tabSignup.addEventListener("click", () => switchAuthMode("signup"));
+tabSignin.addEventListener("click", () => switchAuthMode("signin"));
+
 // ── UI 상태 전환 ─────────────────────────────────────────────────
 function setLoggedInUI(user) {
   currentUser = user;
@@ -38,6 +67,7 @@ function setLoggedInUI(user) {
   // 인증 폼 숨기고 로그인 완료 카드 표시
   authCard.classList.add("hidden");
   loggedInCard.classList.remove("hidden");
+  loggedInWelcome.textContent = "환영합니다!";
   loggedInEmail.textContent = user.email;
   loggedInPasses.textContent = "수강 정보를 불러오는 중...";
 
@@ -69,6 +99,9 @@ function setLoggedOutUI() {
 
   emailInput.value = "";
   passwordInput.value = "";
+  fullNameInput.value = "";
+  phoneInput.value = "";
+  switchAuthMode("signup");
 }
 
 // ── 레슨 목록 조회 및 렌더링 ─────────────────────────────────────
@@ -151,7 +184,7 @@ async function fetchLessons() {
 async function fetchUserProfile(userId) {
   const { data, error } = await supabaseClient
     .from("profiles")
-    .select("remaining_passes")
+    .select("full_name, remaining_passes")
     .eq("id", userId)
     .single();
 
@@ -160,6 +193,7 @@ async function fetchUserProfile(userId) {
     return;
   }
 
+  loggedInWelcome.textContent = data.full_name ? `환영합니다! ${data.full_name}님` : "환영합니다!";
   loggedInPasses.textContent = `안녕하세요! 남은 수강 횟수는 ${data.remaining_passes}회입니다.`;
 }
 
@@ -396,13 +430,24 @@ myBookingsContainer.addEventListener("click", (event) => {
 async function handleSignUp() {
   const email = emailInput.value.trim();
   const password = passwordInput.value;
+  const fullName = fullNameInput.value.trim();
+  const phone = phoneInput.value.trim();
 
-  if (!email || !password) {
-    alert("이메일과 비밀번호를 입력해주세요.");
+  if (!email || !password || !fullName || !phone) {
+    alert("이름, 연락처, 이메일, 비밀번호를 모두 입력해주세요.");
     return;
   }
 
-  const { data, error } = await supabaseClient.auth.signUp({ email, password });
+  const { data, error } = await supabaseClient.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        full_name: fullName,
+        phone: phone,
+      },
+    },
+  });
 
   if (error) {
     alert(`회원가입 실패: ${error.message}`);

@@ -11,6 +11,10 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+-- 이름 / 연락처 컬럼 추가 (기존 테이블에 이미 있으면 무시됨)
+alter table public.profiles add column if not exists full_name text;
+alter table public.profiles add column if not exists phone text;
+
 -- ── 2. lessons 테이블 (개설된 강좌 일정) ────────────────────────
 create table if not exists public.lessons (
   id uuid primary key default gen_random_uuid(),
@@ -34,7 +38,9 @@ create table if not exists public.bookings (
 -- ============================================================
 -- 회원가입 시 profiles 자동 생성 트리거
 -- auth.users 에 새 유저가 INSERT 되면 profiles 에도 자동으로
--- id / email / remaining_passes(10) 를 채워 넣는다.
+-- id / email / full_name / phone / remaining_passes(10) 를 채워 넣는다.
+-- full_name, phone은 signUp() 호출 시 options.data로 전달된
+-- raw_user_meta_data에서 추출한다.
 -- ============================================================
 create or replace function public.handle_new_user()
 returns trigger
@@ -43,8 +49,14 @@ security definer
 set search_path = public
 as $$
 begin
-  insert into public.profiles (id, email, remaining_passes)
-  values (new.id, new.email, 10);
+  insert into public.profiles (id, email, full_name, phone, remaining_passes)
+  values (
+    new.id,
+    new.email,
+    new.raw_user_meta_data->>'full_name',
+    new.raw_user_meta_data->>'phone',
+    10
+  );
   return new;
 end;
 $$;
