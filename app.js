@@ -1,0 +1,476 @@
+// ── Supabase 설정 ──────────────────────────────────────────────
+// 아래 두 값을 본인의 Supabase 프로젝트 정보로 채워주세요.
+// (Supabase Dashboard > Project Settings > API 에서 확인 가능)
+const SUPABASE_URL = "https://fafuzmzcbkrhbyacjjaf.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhZnV6bXpjYmtyaGJ5YWNqamFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM4NzAyOTcsImV4cCI6MjA5OTQ0NjI5N30.UvUNCJxU0AmB6V-8vh7XnLZHi-BAIXq4VRAX4-p532s";
+
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ── DOM 요소 ────────────────────────────────────────────────────
+const emailInput = document.getElementById("email");
+const passwordInput = document.getElementById("password");
+
+const signupBtn = document.getElementById("signup-btn");
+const signinBtn = document.getElementById("signin-btn");
+
+const authCard = document.getElementById("auth-card");
+const loggedInCard = document.getElementById("logged-in-card");
+const loggedInEmail = document.getElementById("logged-in-email");
+const loggedInLogoutBtn = document.getElementById("logged-in-logout-btn");
+
+const navLoginBtn = document.getElementById("nav-login-btn");
+const navLogoutBtn = document.getElementById("nav-logout-btn");
+const navUserEmail = document.getElementById("nav-user-email");
+
+const lessonsContainer = document.getElementById("lessons-container");
+const loggedInPasses = document.getElementById("logged-in-passes");
+
+const myBookingsSection = document.getElementById("my-bookings-section");
+const myBookingsContainer = document.getElementById("my-bookings-container");
+
+// ── 로그인 유저 상태 ────────────────────────────────────────────
+let currentUser = null;
+
+// ── UI 상태 전환 ─────────────────────────────────────────────────
+function setLoggedInUI(user) {
+  currentUser = user;
+
+  // 인증 폼 숨기고 로그인 완료 카드 표시
+  authCard.classList.add("hidden");
+  loggedInCard.classList.remove("hidden");
+  loggedInEmail.textContent = user.email;
+  loggedInPasses.textContent = "수강 정보를 불러오는 중...";
+
+  // 네비게이션 바 상태 전환
+  navLoginBtn.classList.add("hidden");
+  navLogoutBtn.classList.remove("hidden");
+  navUserEmail.textContent = user.email;
+  navUserEmail.classList.remove("hidden");
+
+  myBookingsSection.classList.remove("hidden");
+
+  fetchUserProfile(user.id);
+  fetchMyBookings();
+}
+
+function setLoggedOutUI() {
+  currentUser = null;
+
+  authCard.classList.remove("hidden");
+  loggedInCard.classList.add("hidden");
+
+  navLoginBtn.classList.remove("hidden");
+  navLogoutBtn.classList.add("hidden");
+  navUserEmail.classList.add("hidden");
+  navUserEmail.textContent = "";
+
+  myBookingsSection.classList.add("hidden");
+  myBookingsContainer.innerHTML = "";
+
+  emailInput.value = "";
+  passwordInput.value = "";
+}
+
+// ── 레슨 목록 조회 및 렌더링 ─────────────────────────────────────
+const SPORT_LABELS = {
+  badminton: { emoji: "🏸", label: "배드민턴" },
+  swimming: { emoji: "🏊", label: "수영" },
+};
+
+function renderLessons(lessons) {
+  if (!lessons || lessons.length === 0) {
+    lessonsContainer.innerHTML = `
+      <div class="md:col-span-2 bg-canvas border border-black/5 rounded-card p-12 text-center shadow-[0_8px_30px_rgb(0,0,0,0.06)]">
+        <p class="text-ink/50 font-bold">개설된 레슨이 없습니다.</p>
+      </div>
+    `;
+    return;
+  }
+
+  lessonsContainer.innerHTML = lessons
+    .map((lesson) => {
+      const sport = SPORT_LABELS[lesson.sport_type] || { emoji: "🏅", label: lesson.sport_type };
+      const remaining = Math.max(lesson.capacity - lesson.current_enrolled, 0);
+      const scheduleText = lesson.schedule_date
+        ? new Date(lesson.schedule_date).toLocaleString("ko-KR", {
+            month: "long",
+            day: "numeric",
+            weekday: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : "일정 미정";
+      const isFull = remaining <= 0;
+
+      return `
+        <div class="bg-canvas border border-black/5 rounded-card p-8 shadow-[0_8px_30px_rgb(0,0,0,0.06)] hover:shadow-[0_12px_40px_rgb(0,0,0,0.10)] transition">
+          <div class="w-12 h-12 rounded-full bg-canvasSoft flex items-center justify-center text-2xl mb-6">${sport.emoji}</div>
+          <p class="text-xs font-bold uppercase tracking-widest text-ink/40 mb-2">${sport.label}</p>
+          <h3 class="font-black text-2xl text-ink mb-3">${lesson.title}</h3>
+          <div class="space-y-2 text-ink/60 font-medium">
+            <p class="flex items-center gap-2"><span class="font-bold text-ink">시간</span> ${scheduleText}</p>
+            <p class="flex items-center gap-2"><span class="font-bold text-ink">정원</span> ${lesson.current_enrolled} / ${lesson.capacity}명 (잔여 ${remaining}석)</p>
+          </div>
+          <button
+            data-lesson-id="${lesson.id}"
+            ${isFull ? "disabled" : ""}
+            class="book-btn mt-8 w-full py-3.5 rounded-card font-extrabold transition ${
+              isFull
+                ? "bg-canvasSoft text-ink/30 cursor-not-allowed"
+                : "bg-primary text-ink hover:brightness-95"
+            }"
+          >
+            ${isFull ? "마감" : "예약하기"}
+          </button>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+async function fetchLessons() {
+  const { data, error } = await supabaseClient
+    .from("lessons")
+    .select("*")
+    .order("schedule_date", { ascending: true });
+
+  if (error) {
+    alert(`레슨 목록을 불러오지 못했습니다: ${error.message}`);
+    lessonsContainer.innerHTML = `
+      <div class="md:col-span-2 bg-canvas border border-black/5 rounded-card p-12 text-center shadow-[0_8px_30px_rgb(0,0,0,0.06)]">
+        <p class="text-ink/50 font-bold">레슨 목록을 불러오는 중 오류가 발생했습니다.</p>
+      </div>
+    `;
+    return;
+  }
+
+  renderLessons(data);
+}
+
+// ── 로그인 유저의 잔여 수강 횟수 조회 ────────────────────────────
+async function fetchUserProfile(userId) {
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("remaining_passes")
+    .eq("id", userId)
+    .single();
+
+  if (error) {
+    loggedInPasses.textContent = "수강 정보를 불러오지 못했습니다.";
+    return;
+  }
+
+  loggedInPasses.textContent = `안녕하세요! 남은 수강 횟수는 ${data.remaining_passes}회입니다.`;
+}
+
+// ── 내 예약 내역 조회 및 렌더링 ───────────────────────────────────
+function renderMyBookings(bookings) {
+  if (!bookings || bookings.length === 0) {
+    myBookingsContainer.innerHTML = `
+      <div class="md:col-span-2 bg-canvas border border-black/5 rounded-card p-12 text-center shadow-[0_8px_30px_rgb(0,0,0,0.06)]">
+        <p class="text-ink/50 font-bold">아직 예약된 레슨이 없습니다.</p>
+      </div>
+    `;
+    return;
+  }
+
+  myBookingsContainer.innerHTML = bookings
+    .map((booking) => {
+      const lesson = booking.lessons;
+      const sport = (lesson && SPORT_LABELS[lesson.sport_type]) || { emoji: "🏅", label: lesson?.sport_type || "" };
+      const scheduleText = lesson?.schedule_date
+        ? new Date(lesson.schedule_date).toLocaleString("ko-KR", {
+            month: "long",
+            day: "numeric",
+            weekday: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : "일정 미정";
+
+      return `
+        <div class="bg-canvas border border-black/5 rounded-card p-8 shadow-[0_8px_30px_rgb(0,0,0,0.06)]">
+          <div class="w-12 h-12 rounded-full bg-canvasSoft flex items-center justify-center text-2xl mb-6">${sport.emoji}</div>
+          <p class="text-xs font-bold uppercase tracking-widest text-ink/40 mb-2">${sport.label}</p>
+          <h3 class="font-black text-2xl text-ink mb-3">${lesson?.title || "삭제된 레슨"}</h3>
+          <p class="text-ink/60 font-medium mb-8">
+            <span class="font-bold text-ink">시간</span> ${scheduleText}
+          </p>
+          <button
+            data-booking-id="${booking.id}"
+            data-lesson-id="${booking.lesson_id}"
+            class="cancel-btn w-full py-3.5 rounded-card bg-canvas border-2 border-ink text-ink font-extrabold hover:bg-ink hover:text-white transition"
+          >
+            예약 취소
+          </button>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+async function fetchMyBookings() {
+  if (!currentUser) return;
+
+  const { data, error } = await supabaseClient
+    .from("bookings")
+    .select("*, lessons(*)")
+    .eq("user_id", currentUser.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    myBookingsContainer.innerHTML = `
+      <div class="md:col-span-2 bg-canvas border border-black/5 rounded-card p-12 text-center shadow-[0_8px_30px_rgb(0,0,0,0.06)]">
+        <p class="text-ink/50 font-bold">예약 내역을 불러오는 중 오류가 발생했습니다.</p>
+      </div>
+    `;
+    return;
+  }
+
+  renderMyBookings(data);
+}
+
+// ── 예약 처리 ────────────────────────────────────────────────────
+async function bookLesson(lessonId, buttonEl) {
+  // 가. 로그인 여부 확인
+  if (!currentUser) {
+    alert("로그인이 필요합니다.");
+    return;
+  }
+
+  if (buttonEl) {
+    buttonEl.disabled = true;
+    buttonEl.textContent = "예약 처리 중...";
+  }
+
+  try {
+    // 나. 남은 수강 횟수 확인 (최신 값으로 재조회)
+    const { data: profile, error: profileError } = await supabaseClient
+      .from("profiles")
+      .select("remaining_passes")
+      .eq("id", currentUser.id)
+      .single();
+
+    if (profileError) {
+      alert(`수강권 정보를 확인하지 못했습니다: ${profileError.message}`);
+      return;
+    }
+
+    if (profile.remaining_passes < 1) {
+      alert("수강권이 부족합니다.");
+      return;
+    }
+
+    // 다. 레슨 정원 확인 (최신 값으로 재조회)
+    const { data: lesson, error: lessonError } = await supabaseClient
+      .from("lessons")
+      .select("current_enrolled, capacity")
+      .eq("id", lessonId)
+      .single();
+
+    if (lessonError) {
+      alert(`레슨 정보를 확인하지 못했습니다: ${lessonError.message}`);
+      return;
+    }
+
+    if (lesson.current_enrolled >= lesson.capacity) {
+      alert("정원이 마감되었습니다.");
+      return;
+    }
+
+    // 예약 기록 생성
+    const { error: bookingError } = await supabaseClient
+      .from("bookings")
+      .insert({ user_id: currentUser.id, lesson_id: lessonId });
+
+    if (bookingError) {
+      alert(`예약에 실패했습니다: ${bookingError.message}`);
+      return;
+    }
+
+    // 수강권 차감 + 레슨 정원 증가를 동시에 반영
+    const [passResult, enrollResult] = await Promise.all([
+      supabaseClient
+        .from("profiles")
+        .update({ remaining_passes: profile.remaining_passes - 1 })
+        .eq("id", currentUser.id),
+      supabaseClient
+        .from("lessons")
+        .update({ current_enrolled: lesson.current_enrolled + 1 })
+        .eq("id", lessonId),
+    ]);
+
+    if (passResult.error || enrollResult.error) {
+      alert("예약은 저장되었지만 일부 정보 갱신에 실패했습니다. 새로고침 후 확인해주세요.");
+    } else {
+      alert("예약이 완료되었습니다!");
+    }
+
+    // 화면 실시간 갱신 (새로고침 없이)
+    await Promise.all([fetchLessons(), fetchUserProfile(currentUser.id), fetchMyBookings()]);
+  } finally {
+    if (buttonEl) {
+      buttonEl.disabled = false;
+      buttonEl.textContent = "예약하기";
+    }
+  }
+}
+
+lessonsContainer.addEventListener("click", (event) => {
+  const button = event.target.closest(".book-btn");
+  if (!button) return;
+  bookLesson(button.dataset.lessonId, button);
+});
+
+// ── 예약 취소 ────────────────────────────────────────────────────
+async function cancelBooking(bookingId, lessonId, buttonEl) {
+  if (!currentUser) {
+    alert("로그인이 필요합니다.");
+    return;
+  }
+
+  if (buttonEl) {
+    buttonEl.disabled = true;
+    buttonEl.textContent = "취소 처리 중...";
+  }
+
+  try {
+    // 취소 전 최신 값 조회 (수강권 복구 / 정원 반환 계산용)
+    const [{ data: profile, error: profileError }, { data: lesson, error: lessonError }] = await Promise.all([
+      supabaseClient.from("profiles").select("remaining_passes").eq("id", currentUser.id).single(),
+      supabaseClient.from("lessons").select("current_enrolled").eq("id", lessonId).single(),
+    ]);
+
+    if (profileError || lessonError) {
+      alert("예약 취소에 필요한 정보를 확인하지 못했습니다.");
+      return;
+    }
+
+    // 가. 예약 기록 삭제
+    const { error: deleteError } = await supabaseClient
+      .from("bookings")
+      .delete()
+      .eq("id", bookingId)
+      .eq("user_id", currentUser.id);
+
+    if (deleteError) {
+      alert(`예약 취소에 실패했습니다: ${deleteError.message}`);
+      return;
+    }
+
+    // 나·다. 수강권 복구 + 레슨 정원 반환을 동시에 반영
+    const [passResult, enrollResult] = await Promise.all([
+      supabaseClient
+        .from("profiles")
+        .update({ remaining_passes: profile.remaining_passes + 1 })
+        .eq("id", currentUser.id),
+      supabaseClient
+        .from("lessons")
+        .update({ current_enrolled: Math.max(lesson.current_enrolled - 1, 0) })
+        .eq("id", lessonId),
+    ]);
+
+    if (passResult.error || enrollResult.error) {
+      alert("예약은 취소되었지만 일부 정보 갱신에 실패했습니다. 새로고침 후 확인해주세요.");
+    } else {
+      alert("예약이 취소되었습니다. 수강권이 1회 복구되었습니다.");
+    }
+
+    // 화면 실시간 갱신 (새로고침 없이)
+    await Promise.all([fetchLessons(), fetchUserProfile(currentUser.id), fetchMyBookings()]);
+  } finally {
+    if (buttonEl) {
+      buttonEl.disabled = false;
+      buttonEl.textContent = "예약 취소";
+    }
+  }
+}
+
+myBookingsContainer.addEventListener("click", (event) => {
+  const button = event.target.closest(".cancel-btn");
+  if (!button) return;
+  cancelBooking(button.dataset.bookingId, button.dataset.lessonId, button);
+});
+
+// ── 회원가입 ─────────────────────────────────────────────────────
+async function handleSignUp() {
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
+
+  if (!email || !password) {
+    alert("이메일과 비밀번호를 입력해주세요.");
+    return;
+  }
+
+  const { data, error } = await supabaseClient.auth.signUp({ email, password });
+
+  if (error) {
+    alert(`회원가입 실패: ${error.message}`);
+    return;
+  }
+
+  alert("회원가입이 완료되었습니다! 이메일 인증이 필요할 수 있습니다.");
+
+  if (data.session && data.user) {
+    setLoggedInUI(data.user);
+  }
+}
+
+// ── 로그인 ───────────────────────────────────────────────────────
+async function handleSignIn() {
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
+
+  if (!email || !password) {
+    alert("이메일과 비밀번호를 입력해주세요.");
+    return;
+  }
+
+  const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+
+  if (error) {
+    alert(`로그인 실패: ${error.message}`);
+    return;
+  }
+
+  setLoggedInUI(data.user);
+}
+
+// ── 로그아웃 ─────────────────────────────────────────────────────
+async function handleSignOut() {
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    alert(`로그아웃 실패: ${error.message}`);
+    return;
+  }
+
+  setLoggedOutUI();
+}
+
+// ── 이벤트 바인딩 ─────────────────────────────────────────────────
+signupBtn.addEventListener("click", handleSignUp);
+signinBtn.addEventListener("click", handleSignIn);
+loggedInLogoutBtn.addEventListener("click", handleSignOut);
+navLogoutBtn.addEventListener("click", handleSignOut);
+
+// ── 초기 로드: 레슨 목록 + 세션 확인 ───────────────────────────────
+fetchLessons();
+
+(async function initSession() {
+  const { data } = await supabaseClient.auth.getSession();
+  if (data.session && data.session.user) {
+    setLoggedInUI(data.session.user);
+  } else {
+    setLoggedOutUI();
+  }
+})();
+
+// 다른 탭에서 로그인/로그아웃 시에도 상태 동기화
+supabaseClient.auth.onAuthStateChange((_event, session) => {
+  if (session && session.user) {
+    setLoggedInUI(session.user);
+  } else {
+    setLoggedOutUI();
+  }
+});

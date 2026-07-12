@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>동네 체육센터 예약</title>
+
+<!-- Tailwind CSS (CDN) -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- Supabase JS (CDN) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<!-- Google Fonts: Inter / Manrope -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap"
+  rel="stylesheet"
+/>
+
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          canvasSoft: "#e8ebe6",
+          canvas: "#ffffff",
+          ink: "#0e0f0c",
+          primary: "#9fe870",
+        },
+        fontFamily: {
+          sans: ["Inter", "Manrope", "sans-serif"],
+        },
+        borderRadius: {
+          card: "24px",
+        },
+      },
+    },
+  };
+</script>
+
+<style>
+  body {
+    font-family: "Inter", "Manrope", sans-serif;
+    color: #0e0f0c;
+  }
+</style>
+</head>
+
+<body class="bg-canvasSoft">
+
+  <!-- Navigation Bar -->
+  <nav class="bg-canvas sticky top-0 z-50 border-b border-black/5">
+    <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <div class="w-9 h-9 rounded-full bg-primary flex items-center justify-center font-black text-ink">동</div>
+        <span class="text-lg font-extrabold tracking-tight text-ink">동네체육센터</span>
+      </div>
+
+      <div id="nav-auth-area" class="flex items-center gap-3">
+        <span id="nav-user-email" class="hidden text-sm font-medium text-ink/70"></span>
+        <a href="#auth" id="nav-login-btn" class="px-5 py-2.5 rounded-card bg-ink text-white font-semibold text-sm hover:bg-ink/90 transition">로그인</a>
+        <button id="nav-logout-btn" class="hidden px-5 py-2.5 rounded-card bg-ink text-white font-semibold text-sm hover:bg-ink/90 transition">로그아웃</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="bg-canvasSoft">
+    <div class="max-w-6xl mx-auto px-6 py-24 md:py-32">
+      <p class="text-sm font-bold uppercase tracking-widest text-ink/50 mb-4">Community Sports Center</p>
+      <h1 class="font-black text-ink leading-[0.95] tracking-tight text-5xl md:text-7xl lg:text-8xl">
+        동네 체육센터<br />예약, 이제 간편하게
+      </h1>
+      <p class="mt-8 text-lg md:text-xl text-ink/60 max-w-xl font-medium">
+        수영, 배드민턴부터 다양한 정규 레슨까지. 몇 번의 클릭만으로 우리 동네 체육시설을 예약하세요.
+      </p>
+      <a href="#auth" class="inline-block mt-10 px-8 py-4 rounded-card bg-primary text-ink font-extrabold text-base hover:brightness-95 transition shadow-lg shadow-primary/30">
+        지금 시작하기
+      </a>
+    </div>
+  </section>
+
+  <!-- 레슨 안내 섹션 -->
+  <section class="bg-canvas">
+    <div class="max-w-6xl mx-auto px-6 py-20">
+      <h2 class="font-black text-3xl md:text-4xl text-ink mb-2">이번 달 인기 레슨</h2>
+      <p class="text-ink/50 font-medium mb-12">지금 바로 신청 가능한 정규 프로그램입니다.</p>
+
+      <!-- 레슨 카드 컨테이너: app.js의 fetchLessons()가 이 안을 동적으로 채움 -->
+      <div id="lessons-container" class="grid md:grid-cols-2 gap-6">
+        <!-- 로딩 스켈레톤 (초기 상태) -->
+        <div class="lessons-skeleton bg-canvas border border-black/5 rounded-card p-8 shadow-[0_8px_30px_rgb(0,0,0,0.06)] animate-pulse">
+          <div class="w-12 h-12 rounded-full bg-canvasSoft mb-6"></div>
+          <div class="h-6 w-2/3 bg-canvasSoft rounded-card mb-4"></div>
+          <div class="h-4 w-1/2 bg-canvasSoft rounded-card mb-2"></div>
+          <div class="h-4 w-1/3 bg-canvasSoft rounded-card mb-6"></div>
+          <div class="h-12 w-full bg-canvasSoft rounded-card"></div>
+        </div>
+        <div class="lessons-skeleton bg-canvas border border-black/5 rounded-card p-8 shadow-[0_8px_30px_rgb(0,0,0,0.06)] animate-pulse">
+          <div class="w-12 h-12 rounded-full bg-canvasSoft mb-6"></div>
+          <div class="h-6 w-2/3 bg-canvasSoft rounded-card mb-4"></div>
+          <div class="h-4 w-1/2 bg-canvasSoft rounded-card mb-2"></div>
+          <div class="h-4 w-1/3 bg-canvasSoft rounded-card mb-6"></div>
+          <div class="h-12 w-full bg-canvasSoft rounded-card"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 내 예약 내역 섹션: 로그인한 사용자에게만 표시 -->
+  <section id="my-bookings-section" class="hidden bg-canvasSoft">
+    <div class="max-w-6xl mx-auto px-6 py-20">
+      <h2 class="font-black text-3xl md:text-4xl text-ink mb-2">내 예약 내역</h2>
+      <p class="text-ink/50 font-medium mb-12">예약한 레슨을 확인하고 취소할 수 있어요.</p>
+
+      <div id="my-bookings-container" class="grid md:grid-cols-2 gap-6">
+        <!-- app.js의 fetchMyBookings()가 이 안을 동적으로 채움 -->
+      </div>
+    </div>
+  </section>
+
+  <!-- 인증 폼 섹션 -->
+  <section id="auth" class="bg-canvasSoft">
+    <div class="max-w-6xl mx-auto px-6 py-20">
+      <div id="auth-card" class="max-w-md mx-auto bg-canvas rounded-card p-10 shadow-[0_8px_30px_rgb(0,0,0,0.06)]">
+        <h2 class="font-black text-3xl text-ink mb-1">시작하기</h2>
+        <p class="text-ink/50 font-medium mb-8">이메일로 간편하게 가입하고 예약을 시작하세요.</p>
+
+        <form id="auth-form" class="space-y-4">
+          <div>
+            <label class="block text-sm font-bold text-ink mb-2" for="email">이메일</label>
+            <input
+              id="email"
+              type="email"
+              required
+              placeholder="you@example.com"
+              class="w-full px-5 py-3.5 rounded-card bg-canvasSoft border border-transparent focus:border-ink/20 focus:outline-none font-medium text-ink placeholder:text-ink/30"
+            />
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-ink mb-2" for="password">비밀번호</label>
+            <input
+              id="password"
+              type="password"
+              required
+              minlength="6"
+              placeholder="6자 이상 입력해주세요"
+              class="w-full px-5 py-3.5 rounded-card bg-canvasSoft border border-transparent focus:border-ink/20 focus:outline-none font-medium text-ink placeholder:text-ink/30"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-4">
+            <button
+              type="button"
+              id="signup-btn"
+              class="py-3.5 rounded-card bg-primary text-ink font-extrabold hover:brightness-95 transition"
+            >
+              회원가입
+            </button>
+            <button
+              type="button"
+              id="signin-btn"
+              class="py-3.5 rounded-card bg-ink text-white font-extrabold hover:bg-ink/90 transition"
+            >
+              로그인
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 로그인 상태 카드 -->
+      <div id="logged-in-card" class="hidden max-w-md mx-auto bg-canvas rounded-card p-10 shadow-[0_8px_30px_rgb(0,0,0,0.06)] text-center">
+        <div class="w-16 h-16 mx-auto rounded-full bg-primary flex items-center justify-center text-3xl mb-6">✓</div>
+        <h2 class="font-black text-2xl text-ink mb-2">환영합니다!</h2>
+        <p id="logged-in-email" class="text-ink/50 font-medium mb-4"></p>
+        <p id="logged-in-passes" class="inline-block px-5 py-2.5 rounded-card bg-canvasSoft text-ink font-bold text-sm mb-8">
+          수강 정보를 불러오는 중...
+        </p>
+        <button
+          id="logged-in-logout-btn"
+          class="w-full py-3.5 rounded-card bg-ink text-white font-extrabold hover:bg-ink/90 transition"
+        >
+          로그아웃
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="bg-canvas border-t border-black/5">
+    <div class="max-w-6xl mx-auto px-6 py-8 text-sm text-ink/40 font-medium">
+      © 2026 동네체육센터. All rights reserved.
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
