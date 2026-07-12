@@ -24,6 +24,11 @@ const loggedInCard = document.getElementById("logged-in-card");
 const loggedInWelcome = document.getElementById("logged-in-welcome");
 const loggedInEmail = document.getElementById("logged-in-email");
 const loggedInLogoutBtn = document.getElementById("logged-in-logout-btn");
+const deleteAccountBtn = document.getElementById("delete-account-btn");
+
+const profileFullNameInput = document.getElementById("profile-full-name");
+const profilePhoneInput = document.getElementById("profile-phone");
+const profileSaveBtn = document.getElementById("profile-save-btn");
 
 const navLoginBtn = document.getElementById("nav-login-btn");
 const navLogoutBtn = document.getElementById("nav-logout-btn");
@@ -184,7 +189,7 @@ async function fetchLessons() {
 async function fetchUserProfile(userId) {
   const { data, error } = await supabaseClient
     .from("profiles")
-    .select("full_name, remaining_passes")
+    .select("full_name, phone, remaining_passes")
     .eq("id", userId)
     .single();
 
@@ -195,7 +200,101 @@ async function fetchUserProfile(userId) {
 
   loggedInWelcome.textContent = data.full_name ? `환영합니다! ${data.full_name}님` : "환영합니다!";
   loggedInPasses.textContent = `안녕하세요! 남은 수강 횟수는 ${data.remaining_passes}회입니다.`;
+  profileFullNameInput.value = data.full_name || "";
+  profilePhoneInput.value = data.phone || "";
 }
+
+// ── 프로필 수정 ──────────────────────────────────────────────────
+async function handleProfileSave() {
+  if (!currentUser) return;
+
+  const fullName = profileFullNameInput.value.trim();
+  const phone = profilePhoneInput.value.trim();
+
+  if (!fullName || !phone) {
+    alert("이름과 연락처를 모두 입력해주세요.");
+    return;
+  }
+
+  profileSaveBtn.disabled = true;
+  profileSaveBtn.textContent = "저장 중...";
+
+  try {
+    const { error } = await supabaseClient
+      .from("profiles")
+      .update({ full_name: fullName, phone: phone })
+      .eq("id", currentUser.id);
+
+    if (error) {
+      alert(`프로필 저장에 실패했습니다: ${error.message}`);
+      return;
+    }
+
+    alert("프로필이 저장되었습니다.");
+    await fetchUserProfile(currentUser.id);
+  } finally {
+    profileSaveBtn.disabled = false;
+    profileSaveBtn.textContent = "프로필 저장";
+  }
+}
+
+profileSaveBtn.addEventListener("click", handleProfileSave);
+
+// ── 회원탈퇴 ─────────────────────────────────────────────────────
+// anon key만 쓰는 클라이언트 구조상 auth.users 로그인 계정 자체는
+// 지울 수 없음(service_role 키가 필요). 대신 profiles/bookings 데이터를
+// 삭제하고 예약했던 레슨의 정원을 반환한 뒤 로그아웃 처리한다.
+async function handleDeleteAccount() {
+  if (!currentUser) return;
+
+  const confirmed = confirm(
+    "정말 탈퇴하시겠습니까?\n예약 내역과 회원 정보가 모두 삭제되며 되돌릴 수 없습니다."
+  );
+  if (!confirmed) return;
+
+  deleteAccountBtn.disabled = true;
+  deleteAccountBtn.textContent = "탈퇴 처리 중...";
+
+  try {
+    // 탈퇴 전, 예약했던 레슨들의 정원을 반환
+    const { data: bookings } = await supabaseClient
+      .from("bookings")
+      .select("lesson_id, lessons(current_enrolled)")
+      .eq("user_id", currentUser.id);
+
+    if (bookings && bookings.length > 0) {
+      await Promise.all(
+        bookings
+          .filter((booking) => booking.lessons)
+          .map((booking) =>
+            supabaseClient
+              .from("lessons")
+              .update({ current_enrolled: Math.max(booking.lessons.current_enrolled - 1, 0) })
+              .eq("id", booking.lesson_id)
+          )
+      );
+    }
+
+    // profiles 삭제 (bookings는 FK cascade로 함께 삭제됨)
+    const { error: deleteError } = await supabaseClient
+      .from("profiles")
+      .delete()
+      .eq("id", currentUser.id);
+
+    if (deleteError) {
+      alert(`회원탈퇴에 실패했습니다: ${deleteError.message}`);
+      return;
+    }
+
+    await supabaseClient.auth.signOut();
+    alert("탈퇴가 완료되었습니다. 그동안 이용해주셔서 감사합니다.");
+  } finally {
+    deleteAccountBtn.disabled = false;
+    deleteAccountBtn.textContent = "회원탈퇴";
+  }
+}
+
+deleteAccountBtn.addEventListener("click", handleDeleteAccount);
 
 // ── 내 예약 내역 조회 및 렌더링 ───────────────────────────────────
 function renderMyBookings(bookings) {

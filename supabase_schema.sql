@@ -88,6 +88,12 @@ create policy "profiles: update own"
   on public.profiles for update
   using (auth.uid() = id);
 
+-- profiles: 본인 계정 탈퇴 시 프로필 삭제 가능 (bookings는 FK cascade로 함께 삭제됨)
+drop policy if exists "profiles: delete own" on public.profiles;
+create policy "profiles: delete own"
+  on public.profiles for delete
+  using (auth.uid() = id);
+
 -- lessons: 로그인 없이도 누구나 강좌 목록 조회 가능
 drop policy if exists "lessons: public read" on public.lessons;
 create policy "lessons: public read"
