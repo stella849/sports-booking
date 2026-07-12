@@ -187,11 +187,31 @@ async function fetchLessons() {
 
 // ── 로그인 유저의 잔여 수강 횟수 조회 ────────────────────────────
 async function fetchUserProfile(userId) {
-  const { data, error } = await supabaseClient
+  let { data, error } = await supabaseClient
     .from("profiles")
     .select("full_name, phone, remaining_passes")
     .eq("id", userId)
     .single();
+
+  // 탈퇴 후 재로그인 등 profiles row가 없는 경우, 수강권 10회로 자동 재생성
+  if (error && error.code === "PGRST116") {
+    const { error: insertError } = await supabaseClient
+      .from("profiles")
+      .insert({ id: userId, email: currentUser?.email, remaining_passes: 10 });
+
+    if (insertError) {
+      loggedInPasses.textContent = "수강 정보를 불러오지 못했습니다.";
+      return;
+    }
+
+    alert("탈퇴 이력이 있는 계정이에요. 새 프로필로 재가입되어 수강권 10회가 지급되었습니다.");
+
+    ({ data, error } = await supabaseClient
+      .from("profiles")
+      .select("full_name, phone, remaining_passes")
+      .eq("id", userId)
+      .single());
+  }
 
   if (error) {
     loggedInPasses.textContent = "수강 정보를 불러오지 못했습니다.";

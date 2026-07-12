@@ -94,6 +94,12 @@ create policy "profiles: delete own"
   on public.profiles for delete
   using (auth.uid() = id);
 
+-- profiles: 탈퇴 후 재로그인 시 클라이언트에서 프로필을 재생성할 수 있도록 허용
+drop policy if exists "profiles: insert own" on public.profiles;
+create policy "profiles: insert own"
+  on public.profiles for insert
+  with check (auth.uid() = id);
+
 -- lessons: 로그인 없이도 누구나 강좌 목록 조회 가능
 drop policy if exists "lessons: public read" on public.lessons;
 create policy "lessons: public read"
