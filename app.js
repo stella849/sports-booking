@@ -1,16 +1,12 @@
-// ── Supabase 설정 ──────────────────────────────────────────────
-// 아래 두 값을 본인의 Supabase 프로젝트 정보로 채워주세요.
-// (Supabase Dashboard > Project Settings > API 에서 확인 가능)
-const SUPABASE_URL = "https://fafuzmzcbkrhbyacjjaf.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhZnV6bXpjYmtyaGJ5YWNqamFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM4NzAyOTcsImV4cCI6MjA5OTQ0NjI5N30.UvUNCJxU0AmB6V-8vh7XnLZHi-BAIXq4VRAX4-p532s";
+// ── 환경변수 설정 ────────────────────────────────────────────────
+// 실제 값은 .env.local 에서 관리한다 (.env.example 참고).
+// Vite가 빌드/개발 서버 실행 시 import.meta.env 로 주입해준다.
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// ── Google Maps 설정 ────────────────────────────────────────────
-// Google Cloud Console > API 및 서비스 > 사용자 인증 정보에서 발급한
-// API 키를 아래에 넣어주세요. (Maps JavaScript API 활성화 필요)
-// 키 제한: HTTP 리퍼러(웹사이트)에 배포 도메인과 localhost를 등록할 것.
-const GOOGLE_MAPS_API_KEY = "";
 // 체육센터 위치 (기본값: 서울시청 근처 — 실제 센터 좌표로 바꿔주세요)
 const CENTER_LOCATION = { lat: 37.5663, lng: 126.9779 };
 
