@@ -6,6 +6,14 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+// ── Google Maps 설정 ────────────────────────────────────────────
+// Google Cloud Console > API 및 서비스 > 사용자 인증 정보에서 발급한
+// API 키를 아래에 넣어주세요. (Maps JavaScript API 활성화 필요)
+// 키 제한: HTTP 리퍼러(웹사이트)에 배포 도메인과 localhost를 등록할 것.
+const GOOGLE_MAPS_API_KEY = "";
+// 체육센터 위치 (기본값: 서울시청 근처 — 실제 센터 좌표로 바꿔주세요)
+const CENTER_LOCATION = { lat: 37.5663, lng: 126.9779 };
+
 // ── DOM 요소 ────────────────────────────────────────────────────
 const emailInput = document.getElementById("email");
 const passwordInput = document.getElementById("password");
@@ -731,8 +739,68 @@ signinBtn.addEventListener("click", handleSignIn);
 loggedInLogoutBtn.addEventListener("click", handleSignOut);
 navLogoutBtn.addEventListener("click", handleSignOut);
 
+// ── 오시는 길: Google Maps JavaScript API ─────────────────────────
+// 키가 있으면 지도 스크립트를 동적으로 로드하고, 없으면 안내 문구를 표시한다.
+function initGoogleMap() {
+  const mapEl = document.getElementById("map");
+  if (!mapEl) return;
+
+  const map = new google.maps.Map(mapEl, {
+    center: CENTER_LOCATION,
+    zoom: 16,
+    mapTypeControl: false,
+    streetViewControl: false,
+    fullscreenControl: true,
+  });
+
+  const marker = new google.maps.Marker({
+    position: CENTER_LOCATION,
+    map,
+    title: "동네체육센터",
+    animation: google.maps.Animation.DROP,
+  });
+
+  const infoWindow = new google.maps.InfoWindow({
+    content:
+      '<div style="font-weight:700;padding:2px 4px;">동네체육센터</div>' +
+      '<div style="color:#666;padding:0 4px 2px;">수영 · 배드민턴 정규 레슨</div>',
+  });
+  infoWindow.open(map, marker);
+  marker.addListener("click", () => infoWindow.open(map, marker));
+}
+
+function loadGoogleMaps() {
+  const mapEl = document.getElementById("map");
+  if (!mapEl) return;
+
+  if (!GOOGLE_MAPS_API_KEY) {
+    mapEl.innerHTML = `
+      <div class="w-full h-full flex flex-col items-center justify-center gap-2 bg-canvasSoft text-center p-8">
+        <p class="text-4xl">🗺️</p>
+        <p class="font-bold text-ink">지도를 표시하려면 API 키가 필요합니다</p>
+        <p class="text-sm text-ink/50 font-medium">app.js의 GOOGLE_MAPS_API_KEY에 Google Cloud Console에서<br />발급한 Maps JavaScript API 키를 입력해주세요.</p>
+      </div>
+    `;
+    return;
+  }
+
+  window.initGoogleMap = initGoogleMap; // callback으로 호출되도록 전역에 노출
+  const script = document.createElement("script");
+  script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_API_KEY}&callback=initGoogleMap&language=ko&region=KR`;
+  script.async = true;
+  script.onerror = () => {
+    mapEl.innerHTML = `
+      <div class="w-full h-full flex items-center justify-center bg-canvasSoft p-8">
+        <p class="font-bold text-ink/50">지도를 불러오지 못했습니다. API 키와 네트워크를 확인해주세요.</p>
+      </div>
+    `;
+  };
+  document.head.appendChild(script);
+}
+
 // ── 초기 로드: 레슨 목록 + 세션 확인 ───────────────────────────────
 observeReveal(); // 히어로/갤러리/CTA 등 정적 섹션의 등장 애니메이션 관찰 시작
+loadGoogleMaps();
 fetchLessons();
 
 (async function initSession() {

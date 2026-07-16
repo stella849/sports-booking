@@ -401,6 +401,40 @@
     </div>
   </section>
 
+  <!-- 오시는 길 섹션: Google Maps JavaScript API 사용 (app.js에서 로드) -->
+  <section id="location" class="bg-canvas">
+    <div class="max-w-6xl mx-auto px-6 py-20">
+      <div class="reveal flex items-center gap-2 mb-4">
+        <span class="w-8 h-[3px] bg-primary rounded-full"></span>
+        <p class="text-sm font-bold uppercase tracking-widest text-ink/50">Location</p>
+      </div>
+      <h2 class="reveal font-black text-3xl md:text-4xl text-ink mb-2">오시는 길</h2>
+      <p class="reveal text-ink/50 font-medium mb-12">대중교통과 자가용 모두 편리하게 방문하실 수 있어요.</p>
+
+      <div class="grid md:grid-cols-3 gap-6 items-stretch">
+        <!-- 지도: app.js의 initGoogleMap()이 이 안에 렌더링 -->
+        <div class="reveal md:col-span-2 relative rounded-card overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-black/5 min-h-[320px] md:min-h-[420px]">
+          <div id="map" class="absolute inset-0"></div>
+        </div>
+
+        <div class="reveal bg-canvasSoft rounded-card p-8 flex flex-col justify-center gap-6">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-ink/40 mb-2">주소</p>
+            <p class="font-bold text-ink">서울특별시 중구 세종대로 110<br />동네체육센터</p>
+          </div>
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-ink/40 mb-2">지하철</p>
+            <p class="font-medium text-ink/70">1·2호선 시청역 4번 출구 도보 3분</p>
+          </div>
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-ink/40 mb-2">운영시간</p>
+            <p class="font-medium text-ink/70">평일 06:00 - 22:00<br />주말 08:00 - 18:00</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- CTA 배너 -->
   <section class="relative overflow-hidden">
     <div class="absolute inset-0">
