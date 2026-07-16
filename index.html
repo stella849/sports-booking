@@ -45,13 +45,35 @@
     font-family: "Inter", "Manrope", sans-serif;
     color: #0e0f0c;
   }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @keyframes floatY {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-18px); }
+  }
+  .animate-float {
+    animation: floatY 6s ease-in-out infinite;
+  }
+  .animate-float-delay {
+    animation: floatY 7s ease-in-out infinite;
+    animation-delay: 1.2s;
+  }
 </style>
 </head>
 
 <body class="bg-canvasSoft">
 
   <!-- Navigation Bar -->
-  <nav class="bg-canvas sticky top-0 z-50 border-b border-black/5">
+  <nav id="main-nav" class="bg-canvas sticky top-0 z-50 border-b border-black/5 transition-shadow duration-300">
     <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
       <div class="flex items-center gap-2">
         <div class="w-9 h-9 rounded-full bg-primary flex items-center justify-center font-black text-ink">동</div>
@@ -67,26 +89,67 @@
   </nav>
 
   <!-- Hero Section -->
-  <section class="bg-canvasSoft">
-    <div class="max-w-6xl mx-auto px-6 py-24 md:py-32">
-      <p class="text-sm font-bold uppercase tracking-widest text-ink/50 mb-4">Community Sports Center</p>
-      <h1 class="font-black text-ink leading-[0.95] tracking-tight text-5xl md:text-7xl lg:text-8xl">
+  <section class="relative overflow-hidden bg-ink">
+    <div class="absolute inset-0">
+      <img
+        src="https://images.unsplash.com/photo-1519315901367-f34ff9154487?auto=format&fit=crop&w=1600&q=80"
+        alt=""
+        class="w-full h-full object-cover opacity-60"
+      />
+      <div class="absolute inset-0 bg-gradient-to-t from-ink via-ink/70 to-ink/40"></div>
+      <div class="absolute inset-0 bg-gradient-to-r from-ink/90 via-ink/40 to-transparent"></div>
+    </div>
+
+    <!-- 장식용 블러 블롭 -->
+    <div class="absolute -top-16 -left-16 w-72 h-72 bg-primary/30 rounded-full blur-3xl animate-float pointer-events-none"></div>
+    <div class="absolute bottom-0 right-0 w-96 h-96 bg-primary/20 rounded-full blur-3xl animate-float-delay pointer-events-none"></div>
+
+    <div class="relative max-w-6xl mx-auto px-6 pt-24 pb-28 md:pt-32 md:pb-36">
+      <p class="reveal inline-block text-sm font-bold uppercase tracking-widest text-primary mb-4 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/10">
+        Community Sports Center
+      </p>
+      <h1 class="reveal font-black text-white leading-[0.95] tracking-tight text-5xl md:text-7xl lg:text-8xl">
         동네 체육센터<br />예약, 이제 간편하게
       </h1>
-      <p class="mt-8 text-lg md:text-xl text-ink/60 max-w-xl font-medium">
+      <p class="reveal mt-8 text-lg md:text-xl text-white/70 max-w-xl font-medium">
         수영, 배드민턴부터 다양한 정규 레슨까지. 몇 번의 클릭만으로 우리 동네 체육시설을 예약하세요.
       </p>
-      <a href="#auth" class="inline-block mt-10 px-8 py-4 rounded-card bg-primary text-ink font-extrabold text-base hover:brightness-95 transition shadow-lg shadow-primary/30">
+      <a href="#auth" class="reveal inline-block mt-10 px-8 py-4 rounded-card bg-primary text-ink font-extrabold text-base hover:brightness-95 hover:scale-105 transition shadow-lg shadow-primary/30">
         지금 시작하기
       </a>
+    </div>
+
+    <!-- 통계 스트립: 다음 섹션 위로 살짝 겹쳐지는 카드 -->
+    <div class="relative max-w-5xl mx-auto px-6">
+      <div
+        data-stat-strip
+        class="reveal grid grid-cols-3 -mb-16 md:-mb-20 rounded-card bg-canvas shadow-[0_20px_60px_rgb(0,0,0,0.18)] divide-x divide-black/5 overflow-hidden"
+      >
+        <div class="p-6 md:p-8 text-center">
+          <p class="stat-number font-black text-3xl md:text-4xl text-ink" data-target="500">0</p>
+          <p class="text-xs md:text-sm text-ink/50 font-bold mt-1">누적 회원</p>
+        </div>
+        <div class="p-6 md:p-8 text-center">
+          <p class="stat-number font-black text-3xl md:text-4xl text-ink" data-target="24">0</p>
+          <p class="text-xs md:text-sm text-ink/50 font-bold mt-1">정규 레슨</p>
+        </div>
+        <div class="p-6 md:p-8 text-center">
+          <p class="stat-number font-black text-3xl md:text-4xl text-ink" data-target="98">0</p>
+          <p class="text-xs md:text-sm text-ink/50 font-bold mt-1">% 만족도</p>
+        </div>
+      </div>
     </div>
   </section>
 
   <!-- 레슨 안내 섹션 -->
   <section class="bg-canvas">
-    <div class="max-w-6xl mx-auto px-6 py-20">
-      <h2 class="font-black text-3xl md:text-4xl text-ink mb-2">이번 달 인기 레슨</h2>
-      <p class="text-ink/50 font-medium mb-12">지금 바로 신청 가능한 정규 프로그램입니다.</p>
+    <div class="max-w-6xl mx-auto px-6 pt-28 md:pt-32 pb-20">
+      <div class="reveal flex items-center gap-2 mb-4">
+        <span class="w-8 h-[3px] bg-primary rounded-full"></span>
+        <p class="text-sm font-bold uppercase tracking-widest text-ink/50">Programs</p>
+      </div>
+      <h2 class="reveal font-black text-3xl md:text-4xl text-ink mb-2">이번 달 인기 레슨</h2>
+      <p class="reveal text-ink/50 font-medium mb-12">지금 바로 신청 가능한 정규 프로그램입니다.</p>
 
       <!-- 레슨 카드 컨테이너: app.js의 fetchLessons()가 이 안을 동적으로 채움 -->
       <div id="lessons-container" class="grid md:grid-cols-2 gap-6">
@@ -109,11 +172,80 @@
     </div>
   </section>
 
+  <!-- 시설 갤러리 섹션 -->
+  <section class="bg-canvasSoft">
+    <div class="max-w-6xl mx-auto px-6 py-20">
+      <div class="reveal flex items-center gap-2 mb-4">
+        <span class="w-8 h-[3px] bg-primary rounded-full"></span>
+        <p class="text-sm font-bold uppercase tracking-widest text-ink/50">Facility</p>
+      </div>
+      <h2 class="reveal font-black text-3xl md:text-4xl text-ink mb-2">시설 둘러보기</h2>
+      <p class="reveal text-ink/50 font-medium mb-12">쾌적한 공간에서 다양한 프로그램을 만나보세요.</p>
+
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-5">
+        <div class="reveal group relative aspect-[4/3] rounded-card overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
+          <img
+            src="https://images.unsplash.com/photo-1540497077202-7c8a3999166f?auto=format&fit=crop&w=900&q=75"
+            alt="메인 트레이닝 존"
+            class="w-full h-full object-cover group-hover:scale-110 transition duration-700"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/0 opacity-0 group-hover:opacity-100 transition"></div>
+          <p class="absolute bottom-4 left-4 text-white font-bold text-sm md:text-base opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition">메인 트레이닝 존</p>
+        </div>
+        <div class="reveal group relative aspect-[4/3] rounded-card overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
+          <img
+            src="https://images.unsplash.com/photo-1576678927484-cc907957088c?auto=format&fit=crop&w=900&q=75"
+            alt="웨이트 존"
+            class="w-full h-full object-cover group-hover:scale-110 transition duration-700"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/0 opacity-0 group-hover:opacity-100 transition"></div>
+          <p class="absolute bottom-4 left-4 text-white font-bold text-sm md:text-base opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition">웨이트 존</p>
+        </div>
+        <div class="reveal group relative aspect-[4/3] rounded-card overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
+          <img
+            src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=900&q=75"
+            alt="그룹 운동 프로그램"
+            class="w-full h-full object-cover group-hover:scale-110 transition duration-700"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/0 opacity-0 group-hover:opacity-100 transition"></div>
+          <p class="absolute bottom-4 left-4 text-white font-bold text-sm md:text-base opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition">그룹 운동 프로그램</p>
+        </div>
+        <div class="reveal group relative aspect-[4/3] rounded-card overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
+          <img
+            src="https://images.unsplash.com/photo-1560089000-7433a4ebbd64?auto=format&fit=crop&w=900&q=75"
+            alt="수영장 레인"
+            class="w-full h-full object-cover group-hover:scale-110 transition duration-700"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/0 opacity-0 group-hover:opacity-100 transition"></div>
+          <p class="absolute bottom-4 left-4 text-white font-bold text-sm md:text-base opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition">수영장 레인</p>
+        </div>
+        <div class="reveal group relative aspect-[4/3] rounded-card overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
+          <img
+            src="https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=900&q=75"
+            alt="요가 & 웰니스"
+            class="w-full h-full object-cover group-hover:scale-110 transition duration-700"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/0 opacity-0 group-hover:opacity-100 transition"></div>
+          <p class="absolute bottom-4 left-4 text-white font-bold text-sm md:text-base opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition">요가 & 웰니스</p>
+        </div>
+        <div class="reveal group relative aspect-[4/3] rounded-card overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
+          <img
+            src="https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?auto=format&fit=crop&w=900&q=75"
+            alt="개인 트레이닝"
+            class="w-full h-full object-cover group-hover:scale-110 transition duration-700"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/0 opacity-0 group-hover:opacity-100 transition"></div>
+          <p class="absolute bottom-4 left-4 text-white font-bold text-sm md:text-base opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition">개인 트레이닝</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- 내 예약 내역 섹션: 로그인한 사용자에게만 표시 -->
   <section id="my-bookings-section" class="hidden bg-canvasSoft">
     <div class="max-w-6xl mx-auto px-6 py-20">
-      <h2 class="font-black text-3xl md:text-4xl text-ink mb-2">내 예약 내역</h2>
-      <p class="text-ink/50 font-medium mb-12">예약한 레슨을 확인하고 취소할 수 있어요.</p>
+      <h2 class="reveal font-black text-3xl md:text-4xl text-ink mb-2">내 예약 내역</h2>
+      <p class="reveal text-ink/50 font-medium mb-12">예약한 레슨을 확인하고 취소할 수 있어요.</p>
 
       <div id="my-bookings-container" class="grid md:grid-cols-2 gap-6">
         <!-- app.js의 fetchMyBookings()가 이 안을 동적으로 채움 -->
@@ -266,6 +398,27 @@
           회원탈퇴
         </button>
       </div>
+    </div>
+  </section>
+
+  <!-- CTA 배너 -->
+  <section class="relative overflow-hidden">
+    <div class="absolute inset-0">
+      <img
+        src="https://images.unsplash.com/photo-1470468969717-61d5d54fd036?auto=format&fit=crop&w=1600&q=80"
+        alt=""
+        class="w-full h-full object-cover"
+      />
+      <div class="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/75 to-ink/40"></div>
+    </div>
+    <div class="relative max-w-6xl mx-auto px-6 py-24 md:py-28">
+      <p class="reveal text-sm font-bold uppercase tracking-widest text-primary mb-4">Join Us</p>
+      <h2 class="reveal font-black text-3xl md:text-5xl text-white max-w-2xl mb-8 leading-tight">
+        지금 등록하고<br class="hidden md:block" />10회 수강권을 받아보세요
+      </h2>
+      <a href="#auth" class="reveal inline-block px-8 py-4 rounded-card bg-primary text-ink font-extrabold hover:brightness-95 hover:scale-105 transition shadow-lg shadow-primary/30">
+        회원가입 하기
+      </a>
     </div>
   </section>
 

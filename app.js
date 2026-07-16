@@ -40,8 +40,75 @@ const loggedInPasses = document.getElementById("logged-in-passes");
 const myBookingsSection = document.getElementById("my-bookings-section");
 const myBookingsContainer = document.getElementById("my-bookings-container");
 
+const mainNav = document.getElementById("main-nav");
+
 // ── 로그인 유저 상태 ────────────────────────────────────────────
 let currentUser = null;
+
+// ── 스크롤 등장 애니메이션 ─────────────────────────────────────────
+// .reveal 요소가 뷰포트에 들어오면 .is-visible을 붙여 페이드인+슬라이드업 시킨다.
+const revealObserver = new IntersectionObserver(
+  (entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+        revealObserver.unobserve(entry.target);
+      }
+    });
+  },
+  { threshold: 0.15 }
+);
+
+function observeReveal(root) {
+  const scope = root || document;
+  scope.querySelectorAll(".reveal:not(.is-visible)").forEach((el, index) => {
+    el.style.transitionDelay = `${Math.min(index * 60, 300)}ms`;
+    revealObserver.observe(el);
+  });
+}
+
+// ── 상단 통계(누적 회원 등) 숫자 카운트업 애니메이션 ─────────────────
+function animateStatNumbers() {
+  document.querySelectorAll(".stat-number").forEach((el) => {
+    const target = Number(el.dataset.target || 0);
+    const duration = 1200;
+    const start = performance.now();
+
+    function tick(now) {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = Math.round(target * eased);
+      if (progress < 1) requestAnimationFrame(tick);
+    }
+
+    requestAnimationFrame(tick);
+  });
+}
+
+const statStrip = document.querySelector("[data-stat-strip]");
+if (statStrip) {
+  const statObserver = new IntersectionObserver(
+    (entries, observer) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          animateStatNumbers();
+          observer.disconnect();
+        }
+      });
+    },
+    { threshold: 0.4 }
+  );
+  statObserver.observe(statStrip);
+}
+
+// ── 네비게이션 바: 스크롤 시 그림자 추가 ─────────────────────────
+window.addEventListener(
+  "scroll",
+  () => {
+    mainNav.classList.toggle("shadow-lg", window.scrollY > 20);
+  },
+  { passive: true }
+);
 
 // ── 회원가입 / 로그인 탭 전환 ─────────────────────────────────────
 function switchAuthMode(mode) {
@@ -115,6 +182,18 @@ const SPORT_LABELS = {
   swimming: { emoji: "🏊", label: "수영" },
 };
 
+// 종목별 카드 커버 이미지 (같은 종목 레슨이 여러 개면 번갈아가며 사용)
+const SPORT_IMAGES = {
+  badminton: [
+    "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=900&q=75",
+    "https://images.unsplash.com/photo-1521537634581-0dced2fee2ef?auto=format&fit=crop&w=900&q=75",
+  ],
+  swimming: [
+    "https://images.unsplash.com/photo-1530549387789-4c1017266635?auto=format&fit=crop&w=900&q=75",
+    "https://images.unsplash.com/photo-1622629797619-c100e3e67e2e?auto=format&fit=crop&w=900&q=75",
+  ],
+};
+
 function renderLessons(lessons) {
   if (!lessons || lessons.length === 0) {
     lessonsContainer.innerHTML = `
@@ -125,9 +204,18 @@ function renderLessons(lessons) {
     return;
   }
 
+  const sportImageIndex = {};
+
   lessonsContainer.innerHTML = lessons
     .map((lesson) => {
       const sport = SPORT_LABELS[lesson.sport_type] || { emoji: "🏅", label: lesson.sport_type };
+      const images = SPORT_IMAGES[lesson.sport_type];
+      let coverImage = null;
+      if (images) {
+        const idx = sportImageIndex[lesson.sport_type] || 0;
+        coverImage = images[idx % images.length];
+        sportImageIndex[lesson.sport_type] = idx + 1;
+      }
       const remaining = Math.max(lesson.capacity - lesson.current_enrolled, 0);
       const scheduleText = lesson.schedule_date
         ? new Date(lesson.schedule_date).toLocaleString("ko-KR", {
@@ -141,29 +229,41 @@ function renderLessons(lessons) {
       const isFull = remaining <= 0;
 
       return `
-        <div class="bg-canvas border border-black/5 rounded-card p-8 shadow-[0_8px_30px_rgb(0,0,0,0.06)] hover:shadow-[0_12px_40px_rgb(0,0,0,0.10)] transition">
-          <div class="w-12 h-12 rounded-full bg-canvasSoft flex items-center justify-center text-2xl mb-6">${sport.emoji}</div>
-          <p class="text-xs font-bold uppercase tracking-widest text-ink/40 mb-2">${sport.label}</p>
-          <h3 class="font-black text-2xl text-ink mb-3">${lesson.title}</h3>
-          <div class="space-y-2 text-ink/60 font-medium">
-            <p class="flex items-center gap-2"><span class="font-bold text-ink">시간</span> ${scheduleText}</p>
-            <p class="flex items-center gap-2"><span class="font-bold text-ink">정원</span> ${lesson.current_enrolled} / ${lesson.capacity}명 (잔여 ${remaining}석)</p>
+        <div class="reveal group bg-canvas border border-black/5 rounded-card overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.06)] hover:shadow-[0_16px_50px_rgb(0,0,0,0.12)] transition">
+          ${
+            coverImage
+              ? `<div class="relative h-48 overflow-hidden">
+                  <img src="${coverImage}" alt="${sport.label}" class="w-full h-full object-cover group-hover:scale-110 transition duration-700" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
+                  <span class="absolute top-4 left-4 w-10 h-10 rounded-full bg-white/90 backdrop-blur flex items-center justify-center text-xl shadow">${sport.emoji}</span>
+                </div>`
+              : ""
+          }
+          <div class="p-8">
+            <p class="text-xs font-bold uppercase tracking-widest text-ink/40 mb-2">${sport.label}</p>
+            <h3 class="font-black text-2xl text-ink mb-3">${lesson.title}</h3>
+            <div class="space-y-2 text-ink/60 font-medium">
+              <p class="flex items-center gap-2"><span class="font-bold text-ink">시간</span> ${scheduleText}</p>
+              <p class="flex items-center gap-2"><span class="font-bold text-ink">정원</span> ${lesson.current_enrolled} / ${lesson.capacity}명 (잔여 ${remaining}석)</p>
+            </div>
+            <button
+              data-lesson-id="${lesson.id}"
+              ${isFull ? "disabled" : ""}
+              class="book-btn mt-8 w-full py-3.5 rounded-card font-extrabold transition ${
+                isFull
+                  ? "bg-canvasSoft text-ink/30 cursor-not-allowed"
+                  : "bg-primary text-ink hover:brightness-95 hover:scale-[1.02]"
+              }"
+            >
+              ${isFull ? "마감" : "예약하기"}
+            </button>
           </div>
-          <button
-            data-lesson-id="${lesson.id}"
-            ${isFull ? "disabled" : ""}
-            class="book-btn mt-8 w-full py-3.5 rounded-card font-extrabold transition ${
-              isFull
-                ? "bg-canvasSoft text-ink/30 cursor-not-allowed"
-                : "bg-primary text-ink hover:brightness-95"
-            }"
-          >
-            ${isFull ? "마감" : "예약하기"}
-          </button>
         </div>
       `;
     })
     .join("");
+
+  observeReveal(lessonsContainer);
 }
 
 async function fetchLessons() {
@@ -331,6 +431,7 @@ function renderMyBookings(bookings) {
     .map((booking) => {
       const lesson = booking.lessons;
       const sport = (lesson && SPORT_LABELS[lesson.sport_type]) || { emoji: "🏅", label: lesson?.sport_type || "" };
+      const coverImage = lesson && SPORT_IMAGES[lesson.sport_type] ? SPORT_IMAGES[lesson.sport_type][0] : null;
       const scheduleText = lesson?.schedule_date
         ? new Date(lesson.schedule_date).toLocaleString("ko-KR", {
             month: "long",
@@ -342,24 +443,36 @@ function renderMyBookings(bookings) {
         : "일정 미정";
 
       return `
-        <div class="bg-canvas border border-black/5 rounded-card p-8 shadow-[0_8px_30px_rgb(0,0,0,0.06)]">
-          <div class="w-12 h-12 rounded-full bg-canvasSoft flex items-center justify-center text-2xl mb-6">${sport.emoji}</div>
-          <p class="text-xs font-bold uppercase tracking-widest text-ink/40 mb-2">${sport.label}</p>
-          <h3 class="font-black text-2xl text-ink mb-3">${lesson?.title || "삭제된 레슨"}</h3>
-          <p class="text-ink/60 font-medium mb-8">
-            <span class="font-bold text-ink">시간</span> ${scheduleText}
-          </p>
-          <button
-            data-booking-id="${booking.id}"
-            data-lesson-id="${booking.lesson_id}"
-            class="cancel-btn w-full py-3.5 rounded-card bg-canvas border-2 border-ink text-ink font-extrabold hover:bg-ink hover:text-white transition"
-          >
-            예약 취소
-          </button>
+        <div class="reveal group bg-canvas border border-black/5 rounded-card overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.06)]">
+          ${
+            coverImage
+              ? `<div class="relative h-32 overflow-hidden">
+                  <img src="${coverImage}" alt="${sport.label}" class="w-full h-full object-cover group-hover:scale-110 transition duration-700" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
+                  <span class="absolute top-4 left-4 w-10 h-10 rounded-full bg-white/90 backdrop-blur flex items-center justify-center text-xl shadow">${sport.emoji}</span>
+                </div>`
+              : ""
+          }
+          <div class="p-8">
+            <p class="text-xs font-bold uppercase tracking-widest text-ink/40 mb-2">${sport.label}</p>
+            <h3 class="font-black text-2xl text-ink mb-3">${lesson?.title || "삭제된 레슨"}</h3>
+            <p class="text-ink/60 font-medium mb-8">
+              <span class="font-bold text-ink">시간</span> ${scheduleText}
+            </p>
+            <button
+              data-booking-id="${booking.id}"
+              data-lesson-id="${booking.lesson_id}"
+              class="cancel-btn w-full py-3.5 rounded-card bg-canvas border-2 border-ink text-ink font-extrabold hover:bg-ink hover:text-white transition"
+            >
+              예약 취소
+            </button>
+          </div>
         </div>
       `;
     })
     .join("");
+
+  observeReveal(myBookingsContainer);
 }
 
 async function fetchMyBookings() {
@@ -619,6 +732,7 @@ loggedInLogoutBtn.addEventListener("click", handleSignOut);
 navLogoutBtn.addEventListener("click", handleSignOut);
 
 // ── 초기 로드: 레슨 목록 + 세션 확인 ───────────────────────────────
+observeReveal(); // 히어로/갤러리/CTA 등 정적 섹션의 등장 애니메이션 관찰 시작
 fetchLessons();
 
 (async function initSession() {
