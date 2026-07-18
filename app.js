@@ -7,8 +7,8 @@ const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// 체육센터 위치 (기본값: 서울시청 근처 — 실제 센터 좌표로 바꿔주세요)
-const CENTER_LOCATION = { lat: 37.5663, lng: 126.9779 };
+// 체육센터 위치: 광명시사회체육센터 (경기도 광명시 철산로 45)
+const CENTER_LOCATION = { lat: 37.4773787, lng: 126.8710219 };
 
 // ── DOM 요소 ────────────────────────────────────────────────────
 const emailInput = document.getElementById("email");
@@ -752,14 +752,14 @@ function initGoogleMap() {
   const marker = new google.maps.Marker({
     position: CENTER_LOCATION,
     map,
-    title: "동네체육센터",
+    title: "광명시사회체육센터",
     animation: google.maps.Animation.DROP,
   });
 
   const infoWindow = new google.maps.InfoWindow({
     content:
-      '<div style="font-weight:700;padding:2px 4px;">동네체육센터</div>' +
-      '<div style="color:#666;padding:0 4px 2px;">수영 · 배드민턴 정규 레슨</div>',
+      '<div style="font-weight:700;padding:2px 4px;">광명시사회체육센터</div>' +
+      '<div style="color:#666;padding:0 4px 2px;">경기도 광명시 철산로 45</div>',
   });
   infoWindow.open(map, marker);
   marker.addListener("click", () => infoWindow.open(map, marker));
